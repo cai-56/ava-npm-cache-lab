@@ -53,9 +53,12 @@ export function validate(records, locks) {
 export function summarize(rows) {
   return fixtures.map(name => {
     const group = rows.filter(row => row.fixture === name);
+    const fasterInstall = group.filter(r => r.warm.ciNs < r.cold.ciNs);
     const byOrder = order => median(group.filter(r => r.order === order).map(r => r.delta));
     return {
       name, n: group.length, slower: group.filter(slow).length,
+      fasterInstall: fasterInstall.length, reversals: fasterInstall.filter(slow).length,
+      minDelta: Math.min(...group.map(r => r.delta)),
       medianDelta: median(group.map(r => r.delta)),
       coldFirst: byOrder('cold-first'), warmFirst: byOrder('warm-first'),
     };

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { median, render, summarize, validate } from '../scripts/report.mjs';
+import { fileURLToPath } from 'node:url';
+import { loadRows, median, render, summarize, validate } from '../scripts/report.mjs';
 
 const sha = 'b'.repeat(40);
 const locks = { csv: { hash: '01', packages: 5 }, g2: { hash: '02', packages: 86 } };
@@ -28,6 +29,22 @@ test('count restore time even when the warm ci is faster', () => {
   const csv = render(data)['pairs.csv'].trim().split('\n');
   assert.equal(csv.length, 13);
   assert.equal(csv[1], 'csv,1,cold-first,300000000,200000000,400000000,500000000,100000000');
+});
+
+test('only count a reversal when a faster install becomes strictly slower with restore', () => {
+  const data = sample();
+  // With a 200 ms warm install and a 300 ms restore, only 201 and 499 reverse.
+  // The 200 ms install tie and 500 ms total tie must both be excluded.
+  [199, 200, 201, 499, 500, 501].forEach((ms, i) => { data[i].cold.ciNs = ms * 1e6; });
+  const [a, b] = summarize(validate(data, locks));
+  assert.deepEqual([a.fasterInstall, a.reversals, a.slower, a.minDelta], [4, 2, 4, -1e6]);
+  assert.deepEqual([b.fasterInstall, b.reversals, b.slower, b.minDelta], [6, 0, 0, -300e6]);
+});
+
+test('reproduce the headline and smallest differences from the archived trials', () => {
+  const rows = loadRows(fileURLToPath(new URL('../results/', import.meta.url)));
+  assert.deepEqual(summarize(rows).map(r => [r.name, r.fasterInstall, r.reversals, r.slower, r.minDelta]),
+    [['csv', 5, 5, 6, 188053588], ['g2', 6, 6, 6, 241475376]]);
 });
 
 test('use paired differences, including ties, before taking the median', () => {
