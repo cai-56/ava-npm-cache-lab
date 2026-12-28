@@ -1,0 +1,31 @@
+{
+  "fixture": "g2",
+  "pair": 4,
+  "order": "warm-first",
+  "sha": "38bddcc494f0d34fabb21c37e52a18357a3e7200",
+  "key": "npm-52243731034-1-g2-38bddcc494f0d34fabb21c37e52a18357a3e7200",
+  "lockHash": "27a4f0c6ff2449ee3c22974eab39a1a4efdd5ffb103262baf0839dc939034ef8",
+  "exactHit": true,
+  "run": "52243731034",
+  "attempt": "1",
+  "runner": "Linux/X64",
+  "image": "ubuntu24",
+  "imageVersion": "20261129.29.1",
+  "cores": 4,
+  "node": "v22.23.1",
+  "npm": "10.9.8",
+  "packages": 86,
+  "restoreStartNs": "1798441172240902166",
+  "restoreEndNs": "1798441173114370310",
+  "restoreNs": 873468144,
+  "warm": {
+    "started": "2026-12-28T06:59:33.144Z",
+    "ciNs": 2197191831,
+    "tree": "57cf4a3b993f0eca9ec2031feca370f99431d8eecdab573adfa68ce8661c273b"
+  },
+  "cold": {
+    "started": "2026-12-28T06:59:35.569Z",
+    "ciNs": 2558025064,
+    "tree": "57cf4a3b993f0eca9ec2031feca370f99431d8eecdab573adfa68ce8661c273b"
+  }
+}

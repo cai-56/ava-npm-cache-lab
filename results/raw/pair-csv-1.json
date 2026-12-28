@@ -1,0 +1,31 @@
+{
+  "fixture": "csv",
+  "pair": 1,
+  "order": "cold-first",
+  "sha": "38bddcc494f0d34fabb21c37e52a18357a3e7200",
+  "key": "npm-52243731034-1-csv-38bddcc494f0d34fabb21c37e52a18357a3e7200",
+  "lockHash": "394ab95ab576467bdc3a72b62f342a601fabf924e0b6e471e960627e9d0b3229",
+  "exactHit": true,
+  "run": "52243731034",
+  "attempt": "1",
+  "runner": "Linux/X64",
+  "image": "ubuntu24",
+  "imageVersion": "20261129.29.1",
+  "cores": 4,
+  "node": "v22.23.1",
+  "npm": "10.9.8",
+  "packages": 5,
+  "restoreStartNs": "1798441106918840961",
+  "restoreEndNs": "1798441107633474032",
+  "restoreNs": 714633071,
+  "warm": {
+    "started": "2026-12-28T06:58:27.655Z",
+    "ciNs": 201035223,
+    "tree": "32cfbdd628b94bef3bf7097a99d0b465e42cc400616203a2453679bb32462268"
+  },
+  "cold": {
+    "started": "2026-12-28T06:58:26.531Z",
+    "ciNs": 365939446,
+    "tree": "32cfbdd628b94bef3bf7097a99d0b465e42cc400616203a2453679bb32462268"
+  }
+}
