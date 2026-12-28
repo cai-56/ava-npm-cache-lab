@@ -1,0 +1,122 @@
+name: Paired npm installs
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/benchmark.yml
+      - fixtures/**
+      - scripts/trial.mjs
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22.23.1'
+
+jobs:
+  seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        fixture: [csv, g2]
+    env:
+      FIXTURE: ${{ matrix.fixture }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Populate an isolated npm cache
+        run: node scripts/trial.mjs seed
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .bench/warm-cache/_cacache
+          key: npm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.fixture }}-${{ github.sha }}
+
+  pair:
+    needs: seed
+    name: '${{ matrix.fixture }} / pair ${{ matrix.pair }}'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # Limit registry contention while keeping opposite orders adjacent.
+      max-parallel: 2
+      matrix:
+        fixture: [csv, g2]
+        pair: [1, 2, 3, 4, 5, 6]
+    env:
+      FIXTURE: ${{ matrix.fixture }}
+      PAIR: ${{ matrix.pair }}
+      CACHE_KEY: npm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.fixture }}-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: node scripts/trial.mjs init
+      - name: Cold install first (odd pairs)
+        if: matrix.pair == 1 || matrix.pair == 3 || matrix.pair == 5
+        run: node scripts/trial.mjs cold
+      - name: Start wall clock immediately before restore
+        run: date +%s%N > .bench/start
+      - name: Restore this run's exact cache
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ env.CACHE_KEY }}
+          path: .bench/warm-cache/_cacache
+          fail-on-cache-miss: true
+      - name: Stop restore clock and time the warm install
+        env:
+          EXACT_HIT: ${{ steps.restore.outputs.cache-hit }}
+          MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: |
+          date +%s%N > .bench/end
+          node scripts/trial.mjs warm
+      - name: Cold install last (even pairs)
+        if: matrix.pair == 2 || matrix.pair == 4 || matrix.pair == 6
+        run: node scripts/trial.mjs cold
+      - name: Check order and installed trees
+        run: node scripts/trial.mjs finish
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pair-${{ matrix.fixture }}-${{ matrix.pair }}
+          path: pair-*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  report:
+    needs: pair
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pair-*
+          merge-multiple: true
+          path: runs/raw
+      - run: |
+          node scripts/report.mjs runs
+          cat runs/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark
+          path: runs
+          if-no-files-found: error
+          retention-days: 30

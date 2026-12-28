@@ -1,0 +1,8 @@
+{
+  "name": "csv-reader-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "d3-dsv": "3.0.2"
+  }
+}
